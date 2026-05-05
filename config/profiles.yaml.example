@@ -1,0 +1,147 @@
+# ============================================================
+#  LLMOps Job Hunter — Multi-Profile Configuration
+#  Each profile is an independent search with its own:
+#    - role titles and aliases
+#    - experience level filters
+#    - store (no cross-contamination between profiles)
+#    - sections in the shared output document
+#
+#  Copy this to config/profiles.yaml and edit freely.
+#  Add as many profiles as you want. Enable/disable with enabled: true/false.
+# ============================================================
+
+# ── Shared settings (apply to all profiles unless overridden) ────────────────
+defaults:
+  experience_levels: [mid, senior]
+  max_jobs_per_source: 15
+  scraper_delay_seconds: 2
+  scraper_timeout_seconds: 30
+  headless_browser: true
+  model: "claude-sonnet-4-20250514"
+  max_tokens: 4096
+
+# ── Shared job boards (enabled for all profiles unless a profile overrides) ──
+job_boards:
+  - name: linkedin
+    url: "https://www.linkedin.com/jobs/search/?keywords={query}&f_E=3%2C4"
+    enabled: true
+
+  - name: indeed
+    url: "https://in.indeed.com/jobs?q={query}&explvl=mid_level"
+    enabled: true
+
+  - name: naukri
+    url: "https://www.naukri.com/{query}-jobs"
+    enabled: true
+
+  - name: glassdoor
+    url: "https://www.glassdoor.co.in/Jobs/{query}-jobs-SRCH_KO0,6.htm"
+    enabled: true
+
+# ── Shared company list (all profiles search these unless a profile overrides) ─
+companies:
+  - name: Google / DeepMind
+    careers_url: "https://careers.google.com/jobs/results/?q={query}"
+    enabled: true
+
+  - name: Microsoft
+    careers_url: "https://jobs.microsoft.com/us/en/search#q={query}"
+    enabled: true
+
+  - name: Amazon / AWS
+    careers_url: "https://www.amazon.jobs/en/search?base_query={query}"
+    enabled: true
+
+  - name: NVIDIA
+    careers_url: "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite?q={query}"
+    enabled: true
+
+  - name: Apple
+    careers_url: "https://jobs.apple.com/en-in/search?search={query}"
+    enabled: true
+
+  - name: Netflix
+    careers_url: "https://jobs.netflix.com/search?q={query}"
+    enabled: true
+
+  - name: SAP
+    careers_url: "https://jobs.sap.com/search/?q={query}"
+    enabled: true
+
+  - name: Meta
+    careers_url: "https://www.metacareers.com/jobs?q={query}"
+    enabled: false
+
+# ── Output ───────────────────────────────────────────────────────────────────
+output_dir: "output"
+output_filename: "Career_Intelligence_Report.docx"
+
+# ============================================================
+#  PROFILES — Add, remove, enable/disable freely
+# ============================================================
+profiles:
+
+  - id: llmops                          # unique slug, used for store path
+    label: "LLMOps / AI Platform"       # display name in document
+    enabled: true
+    role_title: "LLMOps"
+    role_aliases:
+      - "LLM Operations"
+      - "MLOps"
+      - "ML Platform Engineer"
+      - "AI Infrastructure Engineer"
+      - "GenAI Engineer"
+    # Optional: override companies just for this profile
+    # companies:  ...
+    # Optional: override job_boards just for this profile
+    # job_boards: ...
+
+  - id: devops
+    label: "DevOps / Platform Engineering"
+    enabled: true
+    role_title: "DevOps Engineer"
+    role_aliases:
+      - "Platform Engineer"
+      - "Site Reliability Engineer"
+      - "SRE"
+      - "Infrastructure Engineer"
+      - "Cloud Engineer"
+
+  - id: microservices
+    label: "Microservices / Backend"
+    enabled: true
+    role_title: "Microservices Engineer"
+    role_aliases:
+      - "Backend Engineer"
+      - "Distributed Systems Engineer"
+      - "Software Engineer microservices"
+      - "API Engineer"
+    experience_levels: [mid, senior]     # profile-level override
+
+  - id: data_engineering
+    label: "Data Engineering"
+    enabled: false                       # disabled — uncomment to activate
+    role_title: "Data Engineer"
+    role_aliases:
+      - "Big Data Engineer"
+      - "Analytics Engineer"
+      - "Data Platform Engineer"
+
+  - id: ml_engineering
+    label: "ML Engineering"
+    enabled: false
+    role_title: "Machine Learning Engineer"
+    role_aliases:
+      - "ML Engineer"
+      - "Applied ML Engineer"
+      - "Research Engineer"
+
+  - id: cloud_architect
+    label: "Cloud Architect"
+    enabled: false
+    role_title: "Cloud Architect"
+    role_aliases:
+      - "Solutions Architect"
+      - "Cloud Solutions Architect"
+      - "AWS Architect"
+      - "GCP Architect"
