@@ -12,6 +12,8 @@
 
 # ── Shared settings (apply to all profiles unless overridden) ────────────────
 defaults:
+  provider: "anthropic"                  # anthropic | openai | gemini | custom
+  provider_api_key_env: "ANTHROPIC_API_KEY"  # change if using other provider
   experience_levels: [mid, senior]
   max_jobs_per_source: 15
   scraper_delay_seconds: 2

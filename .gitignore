@@ -31,8 +31,7 @@ store/*/*.tmp
 # Generated outputs and docs
 output/*.docx
 *_FIXED.docx
-USER_GUIDE.docx
-QUICK_GUIDE.docx
+
 
 # Local config (keep example tracked)
 config/profiles.yaml

@@ -17,6 +17,15 @@ from pathlib import Path
 import yaml
 
 
+DEFAULT_PROVIDER = "anthropic"
+DEFAULT_MODEL = "claude-sonnet-4-20250514"
+DEFAULT_PROVIDER_KEY_ENV = {
+    "anthropic": "ANTHROPIC_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+}
+
+
 # ── Single-profile loader (legacy / internal use) ─────────────────────────────
 
 def load_config(path: str = "config/companies.yaml") -> dict:
@@ -30,12 +39,21 @@ def load_config(path: str = "config/companies.yaml") -> dict:
     with open(cfg_path) as f:
         cfg = yaml.safe_load(f)
 
-    cfg["anthropic_api_key"] = _get_api_key()
+    provider = cfg.get("provider", DEFAULT_PROVIDER)
+    provider_api_key_env = cfg.get("provider_api_key_env")
+    api_key = _get_api_key(provider=provider, provider_api_key_env=provider_api_key_env)
+
+    cfg["provider"] = provider
+    cfg["provider_api_key_env"] = provider_api_key_env or DEFAULT_PROVIDER_KEY_ENV.get(provider, "LLM_API_KEY")
+    cfg["api_key"] = api_key
+    # Backward compatibility with existing agent code that may expect this field.
+    if provider == "anthropic":
+        cfg["anthropic_api_key"] = api_key
     cfg.setdefault("role_title", "LLMOps")
     cfg.setdefault("experience_levels", ["mid", "senior"])
     cfg.setdefault("max_jobs_per_source", 15)
     cfg.setdefault("output_dir", "output")
-    cfg.setdefault("model", "claude-sonnet-4-20250514")
+    cfg.setdefault("model", DEFAULT_MODEL)
     cfg.setdefault("job_boards", [])
     return cfg
 
@@ -57,7 +75,9 @@ def load_profiles(path: str = "config/profiles.yaml") -> list[dict]:
     with open(cfg_path) as f:
         raw = yaml.safe_load(f)
 
-    api_key = _get_api_key()
+    provider = raw.get("provider", defaults.get("provider", DEFAULT_PROVIDER))
+    provider_api_key_env = raw.get("provider_api_key_env", defaults.get("provider_api_key_env"))
+    api_key = _get_api_key(provider=provider, provider_api_key_env=provider_api_key_env)
     defaults = raw.get("defaults", {})
     shared_boards = raw.get("job_boards", [])
     shared_companies = raw.get("companies", [])
@@ -95,9 +115,11 @@ def load_profiles(path: str = "config/profiles.yaml") -> list[dict]:
             "headless_browser":        defaults.get("headless_browser", True),
 
             # LLM
-            "model":             defaults.get("model", "claude-sonnet-4-20250514"),
+            "provider":          provider,
+            "provider_api_key_env": provider_api_key_env or DEFAULT_PROVIDER_KEY_ENV.get(provider, "LLM_API_KEY"),
+            "model":             defaults.get("model", DEFAULT_MODEL),
             "max_tokens":        defaults.get("max_tokens", 4096),
-            "anthropic_api_key": api_key,
+            "api_key":           api_key,
 
             # output — all profiles share one document
             "output_dir":      output_dir,
@@ -106,6 +128,9 @@ def load_profiles(path: str = "config/profiles.yaml") -> list[dict]:
             # store — each profile gets its own isolated store directory
             "store_dir": f"store/{pid}",
         }
+        # Backward compatibility with existing agent code that may expect this field.
+        if provider == "anthropic":
+            cfg["anthropic_api_key"] = api_key
         resolved.append(cfg)
 
     if not resolved:
@@ -128,11 +153,12 @@ def profile_store_dir(profile_id: str) -> Path:
 
 # ── Internal ───────────────────────────────────────────────────────────────────
 
-def _get_api_key() -> str:
-    key = os.environ.get("ANTHROPIC_API_KEY", "")
+def _get_api_key(*, provider: str, provider_api_key_env: str | None) -> str:
+    env_var = provider_api_key_env or DEFAULT_PROVIDER_KEY_ENV.get(provider, "LLM_API_KEY")
+    key = os.environ.get(env_var, "")
     if not key:
         raise EnvironmentError(
-            "ANTHROPIC_API_KEY environment variable is not set.\n"
-            "Set it in your shell environment before running."
+            f"{env_var} environment variable is not set.\n"
+            f"Set your {provider} provider API key in this environment variable before running."
         )
     return key

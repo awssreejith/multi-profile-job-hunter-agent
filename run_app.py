@@ -8,6 +8,7 @@ What this script does:
 
 Usage examples:
   python run_app.py
+  python run_app.py --validate-config
   python run_app.py --profiles llmops devops
   python run_app.py --skip-scrape
 """
@@ -19,6 +20,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+import yaml
 
 
 REQUIRED_MODULES = [
@@ -40,12 +43,35 @@ RUNTIME_IMPORTS = [
 ]
 
 
+def _resolve_provider_env_var() -> str:
+    root = Path(__file__).resolve().parent
+    cfg_path = root / "config" / "profiles.yaml"
+    if not cfg_path.exists():
+        return "ANTHROPIC_API_KEY"
+    try:
+        raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+    except Exception:
+        return "ANTHROPIC_API_KEY"
+
+    defaults = raw.get("defaults", {})
+    provider = raw.get("provider", defaults.get("provider", "anthropic"))
+    explicit_env = raw.get("provider_api_key_env", defaults.get("provider_api_key_env"))
+    if explicit_env:
+        return explicit_env
+    return {
+        "anthropic": "ANTHROPIC_API_KEY",
+        "openai": "OPENAI_API_KEY",
+        "gemini": "GEMINI_API_KEY",
+    }.get(provider, "LLM_API_KEY")
+
+
 def check_api_key() -> None:
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    env_var = _resolve_provider_env_var()
+    if not os.environ.get(env_var):
         raise RuntimeError(
-            "ANTHROPIC_API_KEY is not set.\n"
+            f"{env_var} is not set.\n"
             "Set it before running, for example in PowerShell:\n"
-            '$env:ANTHROPIC_API_KEY="your_api_key_here"'
+            f'$env:{env_var}=\"your_api_key_here\"'
         )
 
 
@@ -92,6 +118,9 @@ def run_main(args: list[str]) -> int:
 
 
 def main() -> int:
+    validate_only = "--validate-config" in sys.argv[1:]
+    passthrough_args = [a for a in sys.argv[1:] if a != "--validate-config"]
+
     try:
         check_api_key()
         check_modules()
@@ -100,7 +129,11 @@ def main() -> int:
         print(f"Preflight check failed: {exc}")
         return 1
 
-    return run_main(sys.argv[1:])
+    if validate_only:
+        print("Configuration validation passed.")
+        return 0
+
+    return run_main(passthrough_args)
 
 
 if __name__ == "__main__":
